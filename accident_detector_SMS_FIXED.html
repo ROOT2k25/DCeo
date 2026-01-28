@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accident Detection System - Phone SMS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .status-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .status-card.connected {
+            border-left-color: #10b981;
+            background: #ecfdf5;
+        }
+
+        .status-card.disconnected {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .status-card.accident {
+            border-left-color: #ef4444;
+            background: #fee2e2;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            background: #ef4444;
+        }
+
+        .status-indicator.connected {
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+
+        input[type="text"],
+        input[type="tel"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="tel"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .radio-option {
+            flex: 1;
+            position: relative;
+        }
+
+        .radio-option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+        }
+
+        .radio-option label {
+            display: block;
+            padding: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .radio-option input[type="radio"]:checked + label {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .accident-alert {
+            display: none;
+            background: #fee2e2;
+            border: 2px solid #ef4444;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .accident-alert.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+
+        .accident-alert h2 {
+            color: #991b1b;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .accident-alert p {
+            color: #7f1d1d;
+            margin: 5px 0;
+        }
+
+        .log {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #374151;
+            margin-top: 20px;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-entry.success {
+            color: #10b981;
+        }
+
+        .log-entry.error {
+            color: #ef4444;
+        }
+
+        .log-entry.info {
+            color: #667eea;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: #ecfdf5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+
+        .alert-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-left: 4px solid #ef4444;
+        }
+
+        .alert-info {
+            background: #eff6ff;
+            color: #1e40af;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .info-box {
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #1e40af;
+        }
+
+        .info-box strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚨 Accident Detection System</h1>
+            <p>Phone-Based SMS Alert</p>
+        </div>
+
+        <div class="content">
+            <!-- Info Box -->
+            <div class="info-box">
+                <strong>📱 How it works:</strong>
+                When an accident is detected, this app will automatically compose an SMS with the accident details and GPS location. You can then send it to the emergency contact.
+            </div>
+
+            <!-- Status Card -->
+            <div class="status-card" id="statusCard">
+                <span class="status-indicator" id="statusIndicator"></span>
+                <strong id="statusText">Disconnected</strong>
+                <p id="statusMessage" style="margin-top: 5px; font-size: 14px; color: #6b7280;">
+                    Click "Connect Device" to start
+                </p>
+            </div>
+
+            <!-- Accident Alert Box -->
+            <div class="accident-alert" id="accidentAlert">
+                <h2>🚨 ACCIDENT DETECTED!</h2>
+                <p id="accidentDetails"></p>
+                <div style="margin-top: 15px; display: flex; gap: 10px; flex-direction: column;">
+                    <button class="btn-danger" onclick="sendSMS()" style="margin: 0;">
+                        📱 SEND SMS NOW
+                    </button>
+                    <button class="btn-secondary" onclick="copyMessage()" style="margin: 0;">
+                        📋 COPY MESSAGE
+                    </button>
+                    <button class="btn-secondary" onclick="shareMessage()" style="margin: 0; font-size: 14px;">
+                        🔗 SHARE (Alternative)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Alert Messages -->
+            <div class="alert" id="alertBox"></div>
+
+            <!-- Connect Button -->
+            <button class="btn-primary" id="connectBtn" onclick="connectDevice()">
+                📱 Connect Device
+            </button>
+
+            <!-- Configuration Form -->
+            <div id="configForm" style="display: none;">
+                <!-- Phone Number -->
+                <div class="form-group">
+                    <label for="phoneInput">Emergency Phone Number</label>
+                    <input 
+                        type="tel" 
+                        id="phoneInput" 
+                        placeholder="+1234567890"
+                        pattern="[\+]?[0-9]{10,15}"
+                    >
+                    <button class="btn-success" onclick="updatePhone()" style="margin-top: 10px;">
+                        💾 Save Phone Number
+                    </button>
+                </div>
+
+                <!-- Vehicle Type -->
+                <div class="form-group">
+                    <label>Vehicle Type</label>
+                    <div class="radio-group">
+                        <div class="radio-option">
+                            <input type="radio" id="bikeRadio" name="vehicle" value="1">
+                            <label for="bikeRadio">🏍️ Bike</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="carRadio" name="vehicle" value="2">
+                            <label for="carRadio">🚗 Car</label>
+                        </div>
+                    </div>
+                    <button class="btn-success" onclick="updateVehicle()" style="margin-top: 10px;">
+                        💾 Save Vehicle Type
+                    </button>
+                </div>
+
+                <!-- Disconnect Button -->
+                <button class="btn-secondary" onclick="disconnectDevice()">
+                    🔌 Disconnect
+                </button>
+            </div>
+
+            <!-- Activity Log -->
+            <div class="log" id="logContainer">
+                <div class="log-entry info">System ready. Waiting for connection...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // BLE UUIDs
+        const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+        const PHONE_CHAR_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+        const STATUS_CHAR_UUID = '1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e';
+        const VEHICLE_CHAR_UUID = 'd4e9b8c2-5f3a-4a1b-9e7c-2d6f8a3b5c1e';
+        const ACCIDENT_ALERT_UUID = 'a3c87500-8ed3-4bdf-8a39-a01bebede295';
+        const GPS_DATA_UUID = 'f2c8b6e4-4a5d-4e8f-9b3c-1d7e6a9f2c5b';
+
+        let device = null;
+        let server = null;
+        let service = null;
+        let phoneCharacteristic = null;
+        let statusCharacteristic = null;
+        let vehicleCharacteristic = null;
+        let accidentAlertCharacteristic = null;
+        let gpsDataCharacteristic = null;
+
+        let currentAccidentData = null;
+
+        // Check browser support
+        if (!navigator.bluetooth) {
+            showAlert('error', 'Web Bluetooth is not supported. Please use Chrome or Edge on Android.');
+            document.getElementById('connectBtn').disabled = true;
+        }
+
+        async function connectDevice() {
+            try {
+                addLog('Scanning for devices...', 'info');
+                
+                device = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: 'AccidentDetector' }],
+                    optionalServices: [SERVICE_UUID]
+                });
+
+                addLog(`Found: ${device.name}`, 'success');
+                addLog('Connecting...', 'info');
+
+                server = await device.gatt.connect();
+                addLog('Connected to GATT server', 'success');
+
+                service = await server.getPrimaryService(SERVICE_UUID);
+                addLog('Service discovered', 'success');
+
+                // Get characteristics
+                phoneCharacteristic = await service.getCharacteristic(PHONE_CHAR_UUID);
+                statusCharacteristic = await service.getCharacteristic(STATUS_CHAR_UUID);
+                vehicleCharacteristic = await service.getCharacteristic(VEHICLE_CHAR_UUID);
+                accidentAlertCharacteristic = await service.getCharacteristic(ACCIDENT_ALERT_UUID);
+                gpsDataCharacteristic = await service.getCharacteristic(GPS_DATA_UUID);
+
+                addLog('Characteristics discovered', 'success');
+
+                // Read current values
+                await readCurrentSettings();
+
+                // Enable notifications for status
+                await statusCharacteristic.startNotifications();
+                statusCharacteristic.addEventListener('characteristicvaluechanged', handleStatusNotification);
+
+                // Enable notifications for accident alerts
+                await accidentAlertCharacteristic.startNotifications();
+                accidentAlertCharacteristic.addEventListener('characteristicvaluechanged', handleAccidentAlert);
+
+                addLog('Notifications enabled', 'success');
+
+                // Update UI
+                updateConnectionStatus(true);
+                document.getElementById('configForm').style.display = 'block';
+                document.getElementById('connectBtn').style.display = 'none';
+
+                showAlert('success', '✅ Connected successfully! Monitoring for accidents...');
+
+            } catch (error) {
+                addLog(`Error: ${error.message}`, 'error');
+                showAlert('error', `Connection failed: ${error.message}`);
+            }
+        }
+
+        async function readCurrentSettings() {
+            try {
+                // Read phone number
+                const phoneValue = await phoneCharacteristic.readValue();
+                const phone = new TextDecoder().decode(phoneValue);
+                document.getElementById('phoneInput').value = phone;
+                addLog(`Current phone: ${phone}`, 'info');
+
+                // Read vehicle type
+                const vehicleValue = await vehicleCharacteristic.readValue();
+                const vehicleType = new TextDecoder().decode(vehicleValue);
+                
+                if (vehicleType === '1') {
+                    document.getElementById('bikeRadio').checked = true;
+                    addLog('Current vehicle: BIKE', 'info');
+                } else if (vehicleType === '2') {
+                    document.getElementById('carRadio').checked = true;
+                    addLog('Current vehicle: CAR', 'info');
+                }
+            } catch (error) {
+                addLog(`Error reading settings: ${error.message}`, 'error');
+            }
+        }
+
+        async function updatePhone() {
+            try {
+                const phone = document.getElementById('phoneInput').value;
+                
+                if (!phone || phone.length < 10) {
+                    showAlert('error', 'Please enter a valid phone number (10-15 digits)');
+                    return;
+                }
+
+                const encoder = new TextEncoder();
+                await phoneCharacteristic.writeValue(encoder.encode(phone));
+                
+                addLog(`Phone updated: ${phone}`, 'success');
+                showAlert('success', '✅ Phone number updated!');
+            } catch (error) {
+                addLog(`Error: ${error.message}`, 'error');
+                showAlert('error', `Failed to update: ${error.message}`);
+            }
+        }
+
+        async function updateVehicle() {
+            try {
+                const vehicleType = document.querySelector('input[name="vehicle"]:checked');
+                
+                if (!vehicleType) {
+                    showAlert('error', 'Please select a vehicle type');
+                    return;
+                }
+
+                const encoder = new TextEncoder();
+                await vehicleCharacteristic.writeValue(encoder.encode(vehicleType.value));
+                
+                const type = vehicleType.value === '1' ? 'BIKE' : 'CAR';
+                addLog(`Vehicle type updated: ${type}`, 'success');
+                showAlert('success', `✅ Vehicle type set to ${type}!`);
+            } catch (error) {
+                addLog(`Error: ${error.message}`, 'error');
+                showAlert('error', `Failed to update: ${error.message}`);
+            }
+        }
+
+        function handleStatusNotification(event) {
+            const value = new TextDecoder().decode(event.target.value);
+            addLog(`[STATUS] ${value}`, 'info');
+        }
+
+        function handleAccidentAlert(event) {
+            const value = new TextDecoder().decode(event.target.value);
+            
+            if (value.startsWith('ACCIDENT|')) {
+                // Parse accident data
+                // Format: ACCIDENT|VehicleType|Impact|Phone|Latitude|Longitude
+                const parts = value.split('|');
+                
+                currentAccidentData = {
+                    type: parts[1],
+                    impact: parts[2],
+                    phone: parts[3],
+                    latitude: parts[4],
+                    longitude: parts[5]
+                };
+
+                addLog(`🚨 ACCIDENT DETECTED! ${parts[1]} - Impact: ${parts[2]}g`, 'error');
+                
+                // Show accident alert
+                const alertBox = document.getElementById('accidentAlert');
+                const detailsText = document.getElementById('accidentDetails');
+                
+                detailsText.innerHTML = `
+                    <strong>Vehicle:</strong> ${currentAccidentData.type}<br>
+                    <strong>Impact:</strong> ${currentAccidentData.impact}g<br>
+                    <strong>Location:</strong> ${currentAccidentData.latitude}, ${currentAccidentData.longitude}
+                `;
+                
+                alertBox.classList.add('show');
+                
+                // Play alert sound (if browser allows)
+                try {
+                    const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBjGH0fPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBSyC0PPTgjMGHm7A7+OZSA0PVq/n7q1aFQxDme/qvmIbBQ==');
+                    audio.play();
+                } catch (e) {}
+                
+                // Vibrate if available
+                if (navigator.vibrate) {
+                    navigator.vibrate([200, 100, 200, 100, 200]);
+                }
+                
+                showAlert('error', '🚨 ACCIDENT DETECTED! Click "SEND SMS NOW" to alert emergency contact!');
+            }
+        }
+
+        function sendSMS() {
+            if (!currentAccidentData) {
+                showAlert('error', 'No accident data available');
+                return;
+            }
+
+            // Compose SMS message (NO EMOJIS - they cause issues on some phones)
+            let smsBody = `EMERGENCY ACCIDENT ALERT!\n\n`;
+            smsBody += `Vehicle: ${currentAccidentData.type}\n`;
+            smsBody += `Impact: ${currentAccidentData.impact}g\n`;
+            
+            if (currentAccidentData.latitude !== '0.0' && currentAccidentData.longitude !== '0.0') {
+                smsBody += `\nLocation:\n`;
+                smsBody += `https://maps.google.com/?q=${currentAccidentData.latitude},${currentAccidentData.longitude}\n`;
+            } else {
+                smsBody += `\nGPS: Not available\n`;
+            }
+            
+            smsBody += `\nPlease call immediately!`;
+
+            // Clean phone number (remove any spaces, dashes, or special chars except +)
+            const cleanPhone = currentAccidentData.phone.replace(/[^\d+]/g, '');
+            
+            addLog(`Opening SMS to ${cleanPhone}`, 'success');
+            
+            // Try multiple SMS URL formats for better compatibility
+            try {
+                // Method 1: Standard SMS URL (works on most Android)
+                const smsUrl1 = `sms:${cleanPhone}?body=${encodeURIComponent(smsBody)}`;
+                
+                // Method 2: Alternative separator (some phones use & instead of ?)
+                const smsUrl2 = `sms:${cleanPhone}&body=${encodeURIComponent(smsBody)}`;
+                
+                // Method 3: Intent-based (Android native)
+                const intentUrl = `intent://send/${cleanPhone}?body=${encodeURIComponent(smsBody)}#Intent;scheme=sms;package=com.android.mms;end`;
+                
+                // Try to detect which method works
+                const userAgent = navigator.userAgent.toLowerCase();
+                let finalUrl;
+                
+                if (userAgent.includes('android')) {
+                    // For Android, try the standard format first
+                    finalUrl = smsUrl1;
+                } else {
+                    finalUrl = smsUrl1;
+                }
+                
+                // Open SMS app
+                window.location.href = finalUrl;
+                
+                addLog('SMS app opened successfully', 'success');
+                
+            } catch (error) {
+                addLog(`SMS Error: ${error.message}`, 'error');
+                
+                // Fallback: Show message in alert for manual copy
+                showSMSFallback(cleanPhone, smsBody);
+            }
+            
+            // Hide accident alert
+            setTimeout(() => {
+                document.getElementById('accidentAlert').classList.remove('show');
+            }, 3000);
+        }
+
+        function showSMSFallback(phone, message) {
+            // If SMS URL fails, show a copy-paste dialog
+            const fallbackMsg = `Could not auto-open SMS app.\n\nPlease manually send this message to: ${phone}\n\nMessage:\n${message}`;
+            
+            if (confirm(fallbackMsg + '\n\nClick OK to copy message to clipboard')) {
+                // Copy to clipboard
+                navigator.clipboard.writeText(message).then(() => {
+                    showAlert('success', 'Message copied! Now open your SMS app and paste it.');
+                }).catch(() => {
+                    showAlert('error', 'Please manually copy the message from the alert.');
+                });
+            }
+        }
+
+        function copyMessage() {
+            if (!currentAccidentData) {
+                showAlert('error', 'No accident data available');
+                return;
+            }
+
+            // Compose message
+            let message = `EMERGENCY ACCIDENT ALERT!\n\n`;
+            message += `Vehicle: ${currentAccidentData.type}\n`;
+            message += `Impact: ${currentAccidentData.impact}g\n`;
+            
+            if (currentAccidentData.latitude !== '0.0' && currentAccidentData.longitude !== '0.0') {
+                message += `\nLocation:\n`;
+                message += `https://maps.google.com/?q=${currentAccidentData.latitude},${currentAccidentData.longitude}\n`;
+            } else {
+                message += `\nGPS: Not available\n`;
+            }
+            
+            message += `\nEmergency Contact: ${currentAccidentData.phone}`;
+            message += `\n\nPlease call immediately!`;
+
+            // Copy to clipboard
+            navigator.clipboard.writeText(message).then(() => {
+                showAlert('success', `✅ Message copied! Now open your SMS app and send to: ${currentAccidentData.phone}`);
+                addLog('Message copied to clipboard', 'success');
+            }).catch((err) => {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = message;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showAlert('success', `✅ Message copied! Send to: ${currentAccidentData.phone}`);
+                    addLog('Message copied to clipboard', 'success');
+                } catch (e) {
+                    showAlert('error', 'Copy failed. Please manually note the details.');
+                    addLog('Copy failed', 'error');
+                }
+                document.body.removeChild(textArea);
+            });
+        }
+
+        async function shareMessage() {
+            if (!currentAccidentData) {
+                showAlert('error', 'No accident data available');
+                return;
+            }
+
+            // Compose message
+            let message = `EMERGENCY ACCIDENT ALERT!\n\n`;
+            message += `Vehicle: ${currentAccidentData.type}\n`;
+            message += `Impact: ${currentAccidentData.impact}g\n`;
+            
+            if (currentAccidentData.latitude !== '0.0' && currentAccidentData.longitude !== '0.0') {
+                message += `\nLocation:\n`;
+                message += `https://maps.google.com/?q=${currentAccidentData.latitude},${currentAccidentData.longitude}\n`;
+            } else {
+                message += `\nGPS: Not available\n`;
+            }
+            
+            message += `\nPlease call immediately!`;
+
+            // Try Web Share API (works on most modern Android browsers)
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Emergency Accident Alert',
+                        text: message
+                    });
+                    addLog('Message shared successfully', 'success');
+                    showAlert('success', '✅ Message shared! Select SMS app to send.');
+                } catch (err) {
+                    if (err.name !== 'AbortError') {
+                        addLog(`Share failed: ${err.message}`, 'error');
+                        // Fallback to copy
+                        copyMessage();
+                    }
+                }
+            } else {
+                // Web Share API not supported, fall back to copy
+                showAlert('info', 'Share not supported. Copying message instead...');
+                copyMessage();
+            }
+        }
+
+        async function disconnectDevice() {
+            if (device && device.gatt.connected) {
+                device.gatt.disconnect();
+                updateConnectionStatus(false);
+                document.getElementById('configForm').style.display = 'none';
+                document.getElementById('connectBtn').style.display = 'block';
+                document.getElementById('accidentAlert').classList.remove('show');
+                addLog('Disconnected', 'info');
+                showAlert('info', 'Disconnected from device');
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusCard = document.getElementById('statusCard');
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            const statusMessage = document.getElementById('statusMessage');
+
+            if (connected) {
+                statusCard.classList.add('connected');
+                statusCard.classList.remove('disconnected');
+                statusIndicator.classList.add('connected');
+                statusText.textContent = 'Connected';
+                statusMessage.textContent = 'Monitoring for accidents...';
+            } else {
+                statusCard.classList.remove('connected');
+                statusCard.classList.add('disconnected');
+                statusIndicator.classList.remove('connected');
+                statusText.textContent = 'Disconnected';
+                statusMessage.textContent = 'Device not connected';
+            }
+        }
+
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString();
+            entry.textContent = `[${time}] ${message}`;
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function showAlert(type, message) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.className = `alert alert-${type} show`;
+            alertBox.textContent = message;
+            
+            setTimeout(() => {
+                alertBox.classList.remove('show');
+            }, 5000);
+        }
+
+        // Handle page unload
+        window.addEventListener('beforeunload', () => {
+            if (device && device.gatt.connected) {
+                device.gatt.disconnect();
+            }
+        });
+    </script>
+</body>
+</html>
